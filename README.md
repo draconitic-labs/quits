@@ -89,19 +89,26 @@ That is 128 constraints a debt for a fair plan and 67 more for the best one. The
 
 ## Swaps
 
-A swap is the same problem. Each person offers one thing, lists what they'd take for it, and gives it up only if they get one of those.
+A swap is the same problem. Each person offers one thing, lists what they'd take for it with the best first, and gives it up only if they get one of those. [Try it on the page](https://draconitic.com/quits/swaps/), or in a terminal:
 
-```console
-$ quits --swaps examples/swaps.txt
-5 items and 8 wishes.
-5 can change hands, in 1 circle. No plan moves more.
+```
+$ cat examples/shifts.csv
+who,has,would take
+Ana,Monday,Tuesday; Friday
+Ben,Tuesday,Wednesday
+...
+$ quits --swaps examples/shifts.csv
+7 items and 14 wishes.
+7 can change hands, in 2 circles. No plan moves more.
 
-(Ana) Azul gets (Ben) Wingspan
-(Ben) Wingspan gets (Dee) Catan
+(Ben) Tuesday gets (Cy) Wednesday
+(Cy) Wednesday gets (Fay) Friday
 ...
 ```
 
-It reads the want lists that board game math trades use, including choices that start with `%`. `swap_fair` proves that everyone who gives something up gets something they listed.
+Among the plans that move the most, it picks the one that keeps everyone as close to the top of their list as it can.
+
+It also reads the want lists that board game math trades use, including choices that start with `%`. `swap_fair` proves that everyone who gives something up gets something they listed.
 
 ## Speed
 

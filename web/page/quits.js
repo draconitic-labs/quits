@@ -1,8 +1,9 @@
+import { call, ease, el as make, plural, save, tween as during } from "/quits/kit.js";
+
 const $ = id => document.getElementById(id);
 const svg = $("map"), text = $("text"), go = $("go");
-const NS = "http://www.w3.org/2000/svg", narrow = innerWidth < 700, W = narrow ? 700 : 960, H = narrow ? 820 : 640;
+const narrow = innerWidth < 700, W = narrow ? 700 : 960, H = narrow ? 820 : 640;
 svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-const still = matchMedia("(prefers-reduced-motion: reduce)");
 
 const NOTES = {
   gas: "Million rupees at June 30, 2026, from the companies’ published accounts. Each line names its report and page. The government is counted as one party. Without Pakistan Petroleum’s income tax, part of it in dispute, 188,094 cancels.",
@@ -21,15 +22,6 @@ Ana,Fay,15
 Fay,Eli,15
 Dee,Eli,10
 `;
-
-/* ---------------------------------------------------------------- engine */
-const wasm = (await WebAssembly.instantiateStreaming(fetch("/quits/quits.wasm"))).instance.exports;
-function call(name, input) {
-  const bytes = new TextEncoder().encode(input), at = wasm.room(bytes.length);
-  new Uint8Array(wasm.memory.buffer, at, bytes.length).set(bytes);
-  const out = wasm[name](at, bytes.length);
-  return new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, out, wasm.length()));
-}
 
 /* The same check as `check_sound` in the Lean proof, made again here. */
 function holds(r) {
@@ -54,7 +46,6 @@ function money(n, whole = false) {
   const part = r.places && n % unit ? "." + (n % unit).toString().padStart(r.places, "0").replace(/0+$/, "") : "";
   return sign + (n / unit).toLocaleString("en-US") + part;
 }
-const plural = (n, one, many) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
 function solve() {
   run++;
@@ -97,11 +88,7 @@ function sum(struck) {
 }
 
 /* ---------------------------------------------------------------- drawing */
-const el = (name, attrs, parent = svg) => {
-  const e = document.createElementNS(NS, name);
-  for (const k in attrs) e.setAttribute(k, attrs[k]);
-  parent.append(e); return e;
-};
+const el = (name, attrs, parent = svg) => make(name, attrs, parent);
 
 /* Up to 24 parties: those in circles first, then those with the most at stake. */
 function arrange() {
@@ -219,18 +206,7 @@ function light(c) {
 }
 
 /* ---------------------------------------------------------------- the show */
-function tween(ms, step, mine) {
-  if (still.matches || ms <= 0) { step(1); return Promise.resolve(); }
-  return new Promise(done => {
-    const start = performance.now();
-    const tick = t => {
-      if (mine !== run) return done();
-      const k = Math.min(1, (t - start) / ms); step(k);
-      k < 1 ? requestAnimationFrame(tick) : done();
-    };
-    requestAnimationFrame(tick);
-  });
-}
+const tween = (ms, step, mine) => during(ms, step, () => mine === run);
 
 async function play() {
   const mine = ++run;
@@ -262,7 +238,7 @@ async function play() {
     name.setAttribute("y", narrow ? 56 : 46); net.setAttribute("y", narrow ? 80 : 65);
   }
   await tween(1300, k => {
-    const s = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+    const s = ease(k);
     place(from.map((p, i) => ({ x: p.x + (to.at[i].x - p.x) * s, y: p.y + (to.at[i].y - p.y) * s })));
   }, mine);
   if (mine !== run) return;
@@ -334,11 +310,6 @@ function draw(e, a) {
   svg.addEventListener("pointermove", move); svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
 }
 
-function save(name, body) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([body], { type: "text/plain" })); a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
 $("left").addEventListener("click", () => {
   const q = s => /[",]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s, unit = 10n ** BigInt(r.places);
   const plain = n => `${n / unit}${r.places ? "." + (n % unit).toString().padStart(r.places, "0") : ""}`;

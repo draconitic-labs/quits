@@ -67,3 +67,9 @@
 .qt-story ul { margin: 0; padding: 0; list-style: none; } .qt-story li { padding: var(--space-2xs) 0; }
 .qt-top p { max-width: 80ch; }
 @media (max-width: 480px) { .qt-table th, .qt-table td { padding-right: var(--space-xs); font-size: var(--text-sm); } }
+#map .wish { fill: none; stroke: var(--owed); stroke-width: 2.5; stroke-opacity: 0.6; transition: stroke-opacity 0.4s; } #map .tip { fill: var(--owed); fill-opacity: 0.85; transition: fill-opacity 0.4s; }
+#map .wish.later { stroke-opacity: 0.32; } #map .tip.later { fill-opacity: 0.45; }
+#map.found .wish { stroke-opacity: 0; } #map.found .tip { fill-opacity: 0; }
+#map.found .wish.yes { stroke: var(--struck); stroke-width: 4; stroke-opacity: 1; } #map.found .tip.yes { fill: var(--struck); fill-opacity: 1; }
+.qt-list li span span { display: block; }
+@media (prefers-reduced-motion: reduce) { #map .wish, #map .tip { transition: none; } }

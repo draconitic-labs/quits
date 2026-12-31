@@ -10,8 +10,9 @@ jobs:
       - name: Write proofs
         run: |
           mkdir proofs
-          for f in examples/*.csv; do cargo run --release -q -- "$f" --proof "proofs/$(basename "$f" .csv).txt"; done
+          for f in $(ls examples/*.csv | grep -v shifts); do cargo run --release -q -- "$f" --proof "proofs/$(basename "$f" .csv).txt"; done
           cargo run --release -q -- --swaps examples/swaps.txt --proof proofs/swaps.txt
+          cargo run --release -q -- --swaps examples/shifts.csv --proof proofs/shifts.txt
       - uses: actions/upload-artifact@v7
         with: { name: proofs, path: proofs }
   lean:

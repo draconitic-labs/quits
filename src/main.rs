@@ -1,11 +1,13 @@
 use quits::{Debt, Plan, check, circles, clear, text};
+use std::io::Write;
 use std::process::ExitCode;
 
 const HELP: &str = "\
 Finds debts that cancel in circles, and proves that no more can be cancelled.
 
   quits DEBTS.csv             one debt on each line: who owes, who is owed, how much
-  quits --swaps WISHES.txt    one item on each line: (owner) ITEM : WISH WISH WISH
+  quits --swaps SWAPS.csv     one swap on each line: who, what they have, and what they'd take
+                              (want lists from math trades work too: (owner) ITEM : WISH WISH)
 
   --left FILE     write the debts that are left
   --proof FILE    write the proof, for quits-check to read
@@ -62,13 +64,14 @@ fn run(args: Vec<String>) -> Result<(), String> {
     } else {
         settle(&input, most)?
     };
-    print!("{out}");
     if let Some(p) = left {
         std::fs::write(&p, rest).map_err(|e| format!("{p}: {e}"))?;
     }
     if let Some(p) = proof {
         std::fs::write(&p, text::proof(parties, &debts, &plan)).map_err(|e| format!("{p}: {e}"))?;
     }
+    // Whoever reads this may stop early, as `head` does.
+    let _ = std::io::stdout().write_all(out.as_bytes());
     Ok(())
 }
 
@@ -131,10 +134,10 @@ fn settle(input: &str, most: usize) -> Result<Answer, String> {
 }
 
 fn swap(input: &str, most: usize) -> Result<Answer, String> {
-    let w = text::wishes(input)?;
+    let w = text::swaps(input)?;
     let n = 2 * w.items.len();
     let debts = w.debts();
-    let plan = clear(n, &debts);
+    let (plan, rings) = w.plan(&debts);
     check(n, &debts, &plan.cut, &plan.prices).map_err(|e| e.to_string())?;
     let real = |i: usize| !w.items[i].1.starts_with('%');
     let items = (0..w.items.len()).filter(|&i| real(i)).count();
@@ -145,19 +148,11 @@ fn swap(input: &str, most: usize) -> Result<Answer, String> {
         count(items, "item", "items"),
         count(w.wishes.len(), "wish", "wishes")
     );
-    if w.unknown > 0 {
-        out += &format!("{} for things nobody offers.\n", count(w.unknown, "wish is", "wishes are"));
+    if !w.unknown.is_empty() {
+        let (some, more) = w.unknown.split_at(w.unknown.len().min(most));
+        out += &format!("Nobody offers {}", some.join(", "));
+        out += &if more.is_empty() { ".\n".into() } else { format!(" and {} more.\n", more.len()) };
     }
-    let rings: Vec<Vec<usize>> = circles(n, &debts, &plan.cut)
-        .iter()
-        .map(|c| {
-            let mut own: Vec<usize> =
-                c.debts.iter().filter(|&&d| d < w.items.len()).copied().collect();
-            own.retain(|&i| real(i));
-            own
-        })
-        .filter(|c| !c.is_empty())
-        .collect();
     if moved == 0 {
         out += "Nothing can be swapped.\n";
     } else {

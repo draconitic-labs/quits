@@ -1,6 +1,6 @@
 //! Reading debts and wishes, and writing proofs.
 
-use crate::{Debt, Plan};
+use crate::{circles, clear, Debt, Plan};
 use std::collections::HashMap;
 use std::fmt::Write;
 
@@ -128,26 +128,120 @@ fn totals(debts: &[Debt], parties: usize) -> Result<(), String> {
 pub struct Wishes {
     /// Owner and item. A name that starts with `%` stands for a choice, and isn't an item.
     pub items: Vec<(String, String)>,
-    /// `(i, j)`: the owner of `i` would take `j` for it.
-    pub wishes: Vec<(usize, usize)>,
-    /// Wishes for things nobody has offered.
-    pub unknown: usize,
+    /// `(i, j, k)`: the owner of `i` would take `j` for it, after `k` other wishes in the list.
+    pub wishes: Vec<(usize, usize, u32)>,
+    /// Things people would take that nobody has offered.
+    pub unknown: Vec<String>,
 }
 
 impl Wishes {
+    /// Keep the first of two wishes for the same thing.
+    fn tidy(&mut self) {
+        self.wishes.sort_unstable();
+        self.wishes.dedup_by_key(|w| (w.0, w.1));
+    }
+
     /// The debts that stand for these wishes, as in the Lean proof: item `i` has the parties `2i`
     /// and `2i + 1`, with the debt between them first in the list.
+    ///
+    /// One more item that changes hands is worth more than everybody getting their first choice, so
+    /// the order of a list only decides between plans that move the same number of items.
     pub fn debts(&self) -> Vec<Debt> {
+        let mut last = vec![0u32; self.items.len()];
+        for &(i, _, k) in &self.wishes {
+            last[i] = last[i].max(k);
+        }
+        let all: u64 = last.iter().map(|&k| k as u64).sum();
+        // Too many wishes to weigh: count items only.
+        let (worth, by) = i32::try_from(all + 1).map_or((1, 0), |w| (w, 1));
         let items = self.items.iter().enumerate().map(|(i, (_, name))| Debt {
-            weight: i32::from(!name.starts_with('%')),
+            weight: if name.starts_with('%') { 0 } else { worth },
             ..Debt::new(2 * i, 2 * i + 1, 1)
         });
-        let wishes = self.wishes.iter().map(|&(i, j)| Debt {
-            weight: 0,
+        let wishes = self.wishes.iter().map(move |&(i, j, k)| Debt {
+            weight: -(k as i32 * by),
             ..Debt::new(2 * i + 1, 2 * j, 1)
         });
         items.chain(wishes).collect()
     }
+
+    /// The plan that moves the most items, and its circles. The owner of each item in a circle gets
+    /// the next one.
+    pub fn plan(&self, debts: &[Debt]) -> (Plan, Vec<Vec<usize>>) {
+        let n = 2 * self.items.len();
+        let plan = clear(n, debts);
+        let item = |&d: &usize| d < self.items.len() && !self.items[d].1.starts_with('%');
+        let rings = circles(n, debts, &plan.cut)
+            .iter()
+            .map(|c| c.debts.iter().copied().filter(item).collect::<Vec<_>>())
+            .filter(|c| !c.is_empty())
+            .collect();
+        (plan, rings)
+    }
+}
+
+/// Read swaps. The file is either a table with the columns who, what they have and what they would
+/// take, or a want list in the form math trades use: `(owner) ITEM : WISH WISH WISH`.
+pub fn swaps(text: &str) -> Result<Wishes, String> {
+    let first = text
+        .lines()
+        .map(|l| l.trim_start_matches('\u{feff}').trim())
+        .find(|l| !l.is_empty() && !l.starts_with('#'));
+    match first {
+        Some(l) if !l.starts_with(['(', '!']) && fields(l).len() >= 3 => offers(text),
+        _ => wishes(text),
+    }
+}
+
+/// Read a table of swaps: who, what they have, and what they would take, with `;` or `|` between
+/// the things in the last column. Several people may have the same thing. A first line that starts
+/// with "who", "name" or "person" is taken as headings.
+fn offers(text: &str) -> Result<Wishes, String> {
+    let mut rows = Vec::new();
+    for (i, line) in text.lines().enumerate() {
+        let line = line.trim_start_matches('\u{feff}');
+        if line.trim().is_empty() || line.trim_start().starts_with('#') {
+            continue;
+        }
+        let f = fields(line);
+        if f.len() < 3 || f[1].is_empty() {
+            return Err(format!(
+                "line {}: expected who, what they have and what they'd take, separated by commas",
+                i + 1
+            ));
+        }
+        let list: Vec<String> = f[2..]
+            .iter()
+            .flat_map(|s| s.split([';', '|']))
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
+        rows.push((f[0].clone(), f[1].clone(), list));
+    }
+    let same = |a: &str, b: &str| a.to_lowercase() == b.to_lowercase();
+    if rows.first().is_some_and(|r| ["who", "name", "person"].iter().any(|h| same(&r.0, h))) {
+        rows.remove(0);
+    }
+    let mut out = Wishes::default();
+    let mut ids: HashMap<String, Vec<usize>> = HashMap::new();
+    for (who, item, _) in &rows {
+        ids.entry(item.to_lowercase()).or_default().push(out.items.len());
+        out.items.push((who.clone(), item.clone()));
+    }
+    for (i, (who, item, list)) in rows.iter().enumerate() {
+        for (k, wish) in list.iter().enumerate().filter(|(_, w)| !same(w, item)) {
+            match ids.get(&wish.to_lowercase()) {
+                Some(all) => {
+                    let others = all.iter().filter(|&&j| who.is_empty() || rows[j].0 != *who);
+                    out.wishes.extend(others.map(|&j| (i, j, k as u32)));
+                }
+                None if out.unknown.iter().any(|u| same(u, wish)) => {}
+                None => out.unknown.push(wish.clone()),
+            }
+        }
+    }
+    out.tidy();
+    Ok(out)
 }
 
 /// Read wishes in the form math trades use: `(owner) ITEM : WISH WISH WISH`.
@@ -198,16 +292,16 @@ pub fn wishes(text: &str) -> Result<Wishes, String> {
         out.items.push((owner.clone(), item.clone()));
     }
     for (i, (_, _, list)) in rows.iter().enumerate() {
-        for wish in list {
+        for (k, wish) in list.iter().enumerate() {
             match ids.get(wish) {
-                Some(&j) if j != i => out.wishes.push((i, j)),
+                Some(&j) if j != i => out.wishes.push((i, j, k as u32)),
                 Some(_) => {}
-                None => out.unknown += 1,
+                None if out.unknown.contains(wish) => {}
+                None => out.unknown.push(wish.clone()),
             }
         }
     }
-    out.wishes.sort_unstable();
-    out.wishes.dedup();
+    out.tidy();
     Ok(out)
 }
 

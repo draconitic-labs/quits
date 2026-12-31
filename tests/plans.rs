@@ -114,7 +114,26 @@ fn a_choice_spends_one_item_only() {
     )
     .unwrap();
     let debts = w.debts();
-    let plan = clear(2 * w.items.len(), &debts);
+    let (plan, rings) = w.plan(&debts);
     check(2 * w.items.len(), &debts, &plan.cut, &plan.prices).unwrap();
-    assert_eq!(worth(&debts, &plan.cut), 2);
+    assert_eq!(rings.concat().len(), 2);
+}
+
+/// Several people can have the same thing, and the first choices win when that costs no swap.
+#[test]
+fn tables_of_swaps() {
+    let w = text::swaps(
+        "who,has,would take\nAna,Mon,Tue; Wed\nBen,tue,mon\nCy,Wed,Mon\nDee,Mon,Wed\nEli,Fri,Sun; Mon",
+    )
+    .unwrap();
+    assert_eq!(w.unknown, ["Sun"]);
+    let debts = w.debts();
+    let (plan, rings) = w.plan(&debts);
+    assert!(check(2 * w.items.len(), &debts, &plan.cut, &plan.prices).is_ok());
+    let mut moved: Vec<usize> = rings.concat();
+    moved.sort_unstable();
+    assert_eq!(moved, [0, 1, 2, 3]);
+    // Ana takes Tuesday, the first thing on her list, so Dee gets Wednesday.
+    let gets = |i: usize| w.wishes.iter().zip(&plan.cut[5..]).find(|(x, c)| x.0 == i && **c > 0).unwrap().0.1;
+    assert_eq!((gets(0), gets(3)), (1, 2));
 }

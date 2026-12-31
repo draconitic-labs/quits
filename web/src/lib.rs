@@ -8,7 +8,7 @@ thread_local! {
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Room for `len` bytes of input. `solve` and `proof` take it back.
+/// Room for `len` bytes of input. The other calls take it back.
 #[unsafe(no_mangle)]
 pub extern "C" fn room(len: usize) -> *mut u8 {
     Box::into_raw(vec![0u8; len].into_boxed_slice()) as *mut u8
@@ -43,6 +43,20 @@ pub unsafe extern "C" fn solve(at: *mut u8, len: usize) -> *const u8 {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn proof(at: *mut u8, len: usize) -> *const u8 {
     unsafe { answer(at, len, proved) }
+}
+
+/// # Safety
+/// `at` and `len` come from one call to `room`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn swap(at: *mut u8, len: usize) -> *const u8 {
+    unsafe { answer(at, len, swapped) }
+}
+
+/// # Safety
+/// `at` and `len` come from one call to `room`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn swap_proof(at: *mut u8, len: usize) -> *const u8 {
+    unsafe { answer(at, len, swap_proved) }
 }
 
 fn quote(s: &str) -> String {
@@ -94,6 +108,36 @@ fn proved(input: &str) -> String {
         Ok(led) => {
             let plan = clear(led.names.len(), &led.debts);
             text::proof(led.names.len(), &led.debts, &plan)
+        }
+        Err(why) => why,
+    }
+}
+
+/// Each wish is `[item, thing wished for, place in the list, 1 if it comes true]`.
+fn swapped(input: &str) -> String {
+    let w = match text::swaps(input) {
+        Ok(w) => w,
+        Err(why) => return format!("{{\"error\":{}}}", quote(&why)),
+    };
+    let debts = w.debts();
+    let (plan, rings) = w.plan(&debts);
+    let sure = quits::check(2 * w.items.len(), &debts, &plan.cut, &plan.prices).is_ok();
+    format!(
+        "{{\"sure\":{sure},\"items\":{},\"wishes\":{},\"circles\":{},\"unknown\":{}}}",
+        list(&w.items, |(who, item)| format!("[{},{}]", quote(who), quote(item))),
+        list(w.wishes.iter().zip(&plan.cut[w.items.len()..]), |((i, j, k), cut)| {
+            format!("[{i},{j},{k},{cut}]")
+        }),
+        list(&rings, |r| list(r, |i| i.to_string())),
+        list(&w.unknown, |s| quote(s)),
+    )
+}
+
+fn swap_proved(input: &str) -> String {
+    match text::swaps(input) {
+        Ok(w) => {
+            let debts = w.debts();
+            text::proof(2 * w.items.len(), &debts, &w.plan(&debts).0)
         }
         Err(why) => why,
     }
