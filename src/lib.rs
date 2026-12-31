@@ -15,9 +15,11 @@
 //! ```
 #![forbid(unsafe_code)]
 
+mod next;
 mod solve;
 pub mod text;
 
+pub use next::{Missing, next};
 pub use solve::clear;
 
 /// `owes` owes `owed` an `amount`. Striking out one unit of it is worth `weight`.

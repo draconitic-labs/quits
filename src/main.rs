@@ -1,4 +1,4 @@
-use quits::{Debt, Plan, check, circles, clear, text};
+use quits::{Debt, Plan, check, circles, clear, next, text};
 use std::io::Write;
 use std::process::ExitCode;
 
@@ -11,6 +11,7 @@ Finds debts that cancel in circles, and proves that no more can be cancelled.
 
   --left FILE     write the debts that are left
   --proof FILE    write the proof, for quits-check to read
+  --next          say which new debts would free the most
   --all           list every circle, and not only the first 20
 
 Use - to read from standard input.";
@@ -27,7 +28,7 @@ fn main() -> ExitCode {
 
 fn run(args: Vec<String>) -> Result<(), String> {
     let (mut path, mut left, mut proof) = (None, None, None);
-    let (mut swaps, mut all) = (false, false);
+    let (mut swaps, mut all, mut more) = (false, false, false);
     let mut args = args.into_iter();
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -41,6 +42,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
             }
             "--swaps" => swaps = true,
             "--all" => all = true,
+            "--next" => more = true,
             "--left" => left = Some(args.next().ok_or("--left needs a file name")?),
             "--proof" => proof = Some(args.next().ok_or("--proof needs a file name")?),
             _ if a.starts_with("--") => return Err(format!("there is no option {a}")),
@@ -60,9 +62,12 @@ fn run(args: Vec<String>) -> Result<(), String> {
         if left.is_some() {
             return Err("--left is for debts".into());
         }
+        if more {
+            return Err("--next is for debts".into());
+        }
         swap(&input, most)?
     } else {
-        settle(&input, most)?
+        settle(&input, most, more)?
     };
     if let Some(p) = left {
         std::fs::write(&p, rest).map_err(|e| format!("{p}: {e}"))?;
@@ -82,7 +87,7 @@ fn count(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
-fn settle(input: &str, most: usize) -> Result<Answer, String> {
+fn settle(input: &str, most: usize, more: bool) -> Result<Answer, String> {
     let led = text::debts(input)?;
     let n = led.names.len();
     let plan = clear(n, &led.debts);
@@ -117,6 +122,12 @@ fn settle(input: &str, most: usize) -> Result<Answer, String> {
     }
     if rings.len() > most {
         out += &format!("and {} more. Use --all to list them.\n", rings.len() - most);
+    }
+    if more {
+        out += "\nWhat the first unit of a new debt would free:\n";
+        for m in next(n, &led.debts, &plan, most) {
+            out += &format!("{:>4}  {} -> {}\n", m.gain, led.names[m.owes], led.names[m.owed]);
+        }
     }
 
     let quote = |s: &str| match s.contains([',', '"']) {

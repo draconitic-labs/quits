@@ -1,6 +1,6 @@
 //! The engine for the page. Text goes in, JSON comes out.
 
-use quits::{circles, clear, text};
+use quits::{circles, clear, next, text};
 use std::cell::RefCell;
 use std::fmt::Write;
 
@@ -89,8 +89,10 @@ fn solved(input: &str) -> String {
     let n = led.names.len();
     let plan = clear(n, &led.debts);
     let rings = circles(n, &led.debts, &plan.cut);
+    // It searches from every party, so a large ledger would keep the page waiting.
+    let more = if n * led.debts.len() < 2_000_000 { next(n, &led.debts, &plan, 40) } else { Vec::new() };
     format!(
-        "{{\"places\":{},\"names\":{},\"debts\":{},\"prices\":{},\"circles\":{}}}",
+        "{{\"places\":{},\"names\":{},\"debts\":{},\"prices\":{},\"circles\":{},\"next\":{}}}",
         led.places,
         list(&led.names, |s| quote(s)),
         list(led.debts.iter().zip(&plan.cut), |(d, k)| {
@@ -100,6 +102,7 @@ fn solved(input: &str) -> String {
         list(&rings, |r| {
             format!("[\"{}\",{}]", r.amount, list(&r.debts, |i| i.to_string()))
         }),
+        list(&more, |m| format!("[{},{},{}]", m.owes, m.owed, m.gain)),
     )
 }
 

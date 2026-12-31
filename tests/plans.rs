@@ -1,4 +1,4 @@
-use quits::{Debt, Fault, check, circles, clear, text};
+use quits::{Debt, Fault, check, circles, clear, next, text};
 
 /// A small generator of repeatable numbers.
 struct Rng(u64);
@@ -136,4 +136,32 @@ fn tables_of_swaps() {
     // Ana takes Tuesday, the first thing on her list, so Dee gets Wednesday.
     let gets = |i: usize| w.wishes.iter().zip(&plan.cut[5..]).find(|(x, c)| x.0 == i && **c > 0).unwrap().0.1;
     assert_eq!((gets(0), gets(3)), (1, 2));
+}
+
+/// For every pair, what `next` says is what a new debt of 1 really adds.
+#[test]
+fn new_debts_free_what_they_say() {
+    let mut r = Rng(77);
+    for _ in 0..500 {
+        let n = 2 + r.below(5) as usize;
+        let debts: Vec<Debt> = (0..1 + r.below(12))
+            .map(|_| Debt {
+                weight: r.below(5) as i32 - 1,
+                ..Debt::new(r.below(n as u64) as usize, r.below(n as u64) as usize, r.below(4))
+            })
+            .collect();
+        let plan = clear(n, &debts);
+        let before = worth(&debts, &plan.cut);
+        let list = next(n, &debts, &plan, n * n);
+        assert!(list.is_sorted_by_key(|m| std::cmp::Reverse(m.gain)));
+        for a in 0..n {
+            for b in (0..n).filter(|&b| b != a) {
+                let mut with = debts.clone();
+                with.push(Debt::new(a, b, 1));
+                let added = worth(&with, &clear(n, &with).cut) - before;
+                let said = list.iter().find(|m| (m.owes, m.owed) == (a, b)).map_or(0, |m| m.gain);
+                assert_eq!(added, said as i128, "{a} -> {b} in {debts:?}");
+            }
+        }
+    }
 }

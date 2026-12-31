@@ -257,6 +257,10 @@ function finish() {
     b.textContent = money(c.amount); s.textContent = names(c); li.append(b, s);
     return li;
   }));
+  const pair = m => `${r.names[m[0]]} to ${r.names[m[1]]}`, best = r.next[0], rest = r.next.slice(1, 3);
+  $("next").textContent = !best || best[2] < 2 ? ""
+    : `A new debt from ${pair(best)} would free the most: ${best[2]} for every 1, to begin with.` +
+      (rest.length ? ` After that ${rest.map(m => `${pair(m)} (${m[2]})`).join(" and ")}.` : "");
 }
 
 go.addEventListener("click", () => {
@@ -301,7 +305,6 @@ function draw(e, a) {
     const b = ev.type === "pointerup" ? near(ev) : -1;
     line.remove(); view.people.forEach(g => g.classList.remove("on"));
     if (b < 0) return;
-    const q = s => /[",]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
     const row = `${q(r.names[view.who[a]])},${q(r.names[view.who[b]])},`;
     const base = text.value.replace(/\n*$/, "\n");
     text.value = base + row + "100\n"; ledger = text.value; solve();
@@ -310,9 +313,21 @@ function draw(e, a) {
   svg.addEventListener("pointermove", move); svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
 }
 
+const q = s => /[",]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+function plain(n) {
+  const unit = 10n ** BigInt(r.places);
+  return `${n / unit}${r.places ? "." + (n % unit).toString().padStart(r.places, "0") : ""}`;
+}
+/* For each party the debits and credits are equal, because its balance doesn't change. */
+$("entries").addEventListener("click", () => {
+  const rows = r.names.map(() => []);
+  for (const d of r.debts.filter(d => d.cut > 0n && d.owes !== d.owed)) {
+    rows[d.owes].push(`${q(r.names[d.owes])},${q("Payable to " + r.names[d.owed])},${plain(d.cut)},\n`);
+    rows[d.owed].push(`${q(r.names[d.owed])},${q("Receivable from " + r.names[d.owes])},,${plain(d.cut)}\n`);
+  }
+  save("entries.csv", "in the books of,account,debit,credit\n" + rows.flat().join(""));
+});
 $("left").addEventListener("click", () => {
-  const q = s => /[",]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s, unit = 10n ** BigInt(r.places);
-  const plain = n => `${n / unit}${r.places ? "." + (n % unit).toString().padStart(r.places, "0") : ""}`;
   save("left.csv", "owes,owed,amount\n" + r.debts.filter(d => d.cut < d.amount)
     .map(d => `${q(r.names[d.owes])},${q(r.names[d.owed])},${plain(d.amount - d.cut)}\n`).join(""));
 });

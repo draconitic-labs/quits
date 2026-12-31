@@ -87,6 +87,19 @@ Proving that a solution is the best one, without running the solver in the circu
 
 That is 128 constraints a debt for a fair plan and 67 more for the best one. The times are single runs on an i5-12400. The circuit is a measurement and hasn't been audited.
 
+## Which debt is missing
+
+`--next` says which new debts would free the most, and how much their first unit would free. In Pakistan's gas trade it's a debt from Oil & Gas Development to the government, such as a dividend: each rupee of it would cancel five. For a club of businesses that cancel their invoices in circles, it says which trade to look for next.
+
+```console
+$ quits examples/pakistan-gas-2026.csv --next
+...
+What the first unit of a new debt would free:
+   5  Oil & Gas Development -> Government
+   4  Oil & Gas Development -> Sui Northern
+...
+```
+
 ## Swaps
 
 A swap is the same problem. Each person offers one thing, lists what they'd take for it with the best first, and gives it up only if they get one of those. [Try it on the page](https://draconitic.com/quits/swaps/), or in a terminal:
