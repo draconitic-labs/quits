@@ -1,4 +1,4 @@
-import { call, ease, el, plural, save, tween } from "/quits/kit.js";
+import { call, copyLink, ease, el, fromLink, plural, save, tween } from "/quits/kit.js";
 
 const $ = id => document.getElementById(id);
 const svg = $("map"), text = $("text"), go = $("go");
@@ -220,23 +220,17 @@ function use(input, note = "") {
 }
 let wait;
 text.addEventListener("input", () => {
-  clearTimeout(wait); $("note").textContent = "";
+  clearTimeout(wait); $("note").textContent = ""; $("example").selectedIndex = -1;
   wait = setTimeout(() => { list = text.value; svg.classList.remove("found"); solve(); }, 350);
 });
 $("example").addEventListener("change", e => use(EXAMPLES[e.target.value]));
 $("file").addEventListener("change", async e => {
   const f = e.target.files[0];
-  if (f) use(await f.text(), "The file stays on your computer.");
+  if (f) { use(await f.text(), "The file stays on your computer."); $("example").selectedIndex = -1; }
   e.target.value = "";
 });
 
-/* The list travels after the #, which browsers don't send to the site. */
-$("link").addEventListener("click", async () => {
-  const url = location.origin + location.pathname + "#" + encodeURIComponent(list);
-  if (url.length > 30000) { $("note").textContent = "This list is too long for a link. Send the file."; return; }
-  await navigator.clipboard.writeText(url);
-  $("note").textContent = "Copied. The link holds the whole list, so whoever has it can read it.";
-});
+$("link").addEventListener("click", () => copyLink(list, $("note")));
 $("copy").addEventListener("click", async () => {
   await navigator.clipboard.writeText(r.circles.map(c => moves(c).join("\n")).join("\n\n") + "\n");
   $("copy").textContent = "Copied"; setTimeout(() => { $("copy").textContent = "Copy"; }, 1500);
@@ -244,9 +238,10 @@ $("copy").addEventListener("click", async () => {
 $("proof").addEventListener("click", () => save("proof.txt", call("swap_proof", list)));
 
 function start() {
-  let given = "";
-  try { given = decodeURIComponent(location.hash.slice(1)); } catch { /* not one of our links */ }
-  use(given.includes(",") || given.includes("(") ? given : EXAMPLES.shifts);
+  const given = fromLink();
+  const ours = given.includes(",") || given.includes("(");
+  use(ours ? given : EXAMPLES.shifts);
+  if (ours) $("example").selectedIndex = -1;
 }
 addEventListener("hashchange", start);
 start();

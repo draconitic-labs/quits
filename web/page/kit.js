@@ -37,3 +37,14 @@ export function save(name, body) {
   a.href = URL.createObjectURL(new Blob([body], { type: "text/plain" })); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+/* The list travels after the #, which browsers don't send to the site. */
+export async function copyLink(list, note) {
+  const url = location.origin + location.pathname + "#" + encodeURIComponent(list);
+  if (url.length > 30000) { note.textContent = "This list is too long for a link. Send the file."; return; }
+  await navigator.clipboard.writeText(url);
+  note.textContent = "Copied. The link holds the whole list, so whoever has it can read it.";
+}
+export function fromLink() {
+  try { return decodeURIComponent(location.hash.slice(1)); } catch { return ""; }
+}

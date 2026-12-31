@@ -1,4 +1,4 @@
-import { call, ease, el as make, plural, save, tween as during } from "/quits/kit.js";
+import { call, copyLink, ease, el as make, fromLink, plural, save, tween as during } from "/quits/kit.js";
 
 const $ = id => document.getElementById(id);
 const svg = $("map"), text = $("text"), go = $("go");
@@ -277,14 +277,14 @@ function use(input, note, name = "") {
 }
 let wait;
 text.addEventListener("input", () => {
-  clearTimeout(wait); $("note").textContent = "";
+  clearTimeout(wait); $("note").textContent = ""; $("example").selectedIndex = -1;
   wait = setTimeout(() => { ledger = text.value; solve(); }, 350);
 });
 const example = async id => use(FILES[id] ? await (await fetch("/quits/" + FILES[id])).text() : FRIENDS, NOTES[id]);
 $("example").addEventListener("change", e => example(e.target.value));
 $("file").addEventListener("change", async e => {
   const f = e.target.files[0];
-  if (f) use(await f.text(), "The file stays on your computer.", f.name);
+  if (f) { use(await f.text(), "The file stays on your computer.", f.name); $("example").selectedIndex = -1; }
   e.target.value = "";
 });
 
@@ -333,4 +333,11 @@ $("left").addEventListener("click", () => {
 });
 $("proof").addEventListener("click", () => save("proof.txt", call("proof", ledger)));
 
-await example("gas");
+$("link").addEventListener("click", () => copyLink(ledger, $("note")));
+
+async function start() {
+  const given = fromLink();
+  if (given.includes(",")) { use(given, ""); $("example").selectedIndex = -1; } else await example("gas");
+}
+addEventListener("hashchange", start);
+await start();
