@@ -1,0 +1,9 @@
+name = "quits"
+defaultTargets = ["quits-check"]
+
+[[lean_lib]]
+name = "Quits"
+
+[[lean_exe]]
+name = "quits-check"
+root = "Main"

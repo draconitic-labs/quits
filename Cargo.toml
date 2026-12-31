@@ -1,0 +1,19 @@
+[package]
+name = "quits"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.87"
+description = "Finds debts that cancel in circles, and proves that no more can be cancelled"
+license = "Apache-2.0"
+repository = "https://github.com/draconitic-labs/quits"
+homepage = "https://draconitic.com/quits"
+keywords = ["netting", "clearing", "debt", "graph", "set-off"]
+categories = ["algorithms", "finance", "command-line-utilities"]
+exclude = ["lean", "web", "zk", "examples/*.svg", ".github"]
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

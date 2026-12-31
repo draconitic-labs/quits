@@ -1,0 +1,26 @@
+name: check
+on: [push, pull_request]
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test --release
+      - run: cargo clippy --release --all-targets -- -D warnings
+      - name: Write proofs
+        run: |
+          mkdir proofs
+          for f in examples/*.csv; do cargo run --release -q -- "$f" --proof "proofs/$(basename "$f" .csv).txt"; done
+          cargo run --release -q -- --swaps examples/swaps.txt --proof proofs/swaps.txt
+      - uses: actions/upload-artifact@v7
+        with: { name: proofs, path: proofs }
+  lean:
+    needs: rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: proofs, path: proofs }
+      - run: curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+      - run: cd lean && "$HOME/.elan/bin/lake" build
+      - run: for f in proofs/*.txt; do echo "$f"; lean/.lake/build/bin/quits-check "$f"; done
