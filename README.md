@@ -6,7 +6,7 @@ If Ana owes Ben, Ben owes Cy and Cy owes Ana, part of all three debts can be cro
 
 ![Eleven companies, the government and the debts between them. After the circles are crossed out, every debt that is left goes down a staircase.](examples/pakistan-gas-2026.svg)
 
-These are the debts between Pakistan's gas companies, an oil importer, three refiners and the government at June 30, 2026, from the companies' published accounts. Rs 400 billion of Rs 2,196 billion cancels. Without Pakistan Petroleum's income tax, part of which is in dispute, it's Rs 188 billion. [Other cases are on the page about these debts](https://draconitic.com/quits/pakistan/). Everyone still owes, or is owed, exactly what they did before.
+These are the debts between Pakistan's gas companies, an oil importer, three refiners and the government at June 30, 2026, from the companies' published accounts. Of Rs 2,196 billion, Rs 78 to 400 billion cancels, [depending on which debts count](https://draconitic.com/quits/pakistan/). The picture counts all 32. Everyone still owes, or is owed, exactly what they did before.
 
 ## Use it
 
