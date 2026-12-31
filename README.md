@@ -75,6 +75,8 @@ The checker trusts Lean's compiler, and the short code in [`lean/Main.lean`](lea
 
 The same two rules let someone prove that a hidden plan is the best one. The circuit never runs the solver, so its size grows in step with the number of debts. For each debt it checks that `weight - (price of owes - price of owed) = a - b`, `a * left = 0` and `b * crossed out = 0`, with `a` and `b` zero or more. [`agree_of_split`](lean/Quits.lean) proves that this is enough.
 
+Proving that a solution is the best one, without running the solver in the circuit, isn't new. [Otti](https://eprint.iacr.org/2021/1436) (2021) does it for linear programs in general. Here, both rules are written directly for debts.
+
 [`zk/`](zk) has a Groth16 circuit on BLS12-377. Who owes whom is public, the amounts, the plan and the prices are secret, and the total crossed out is public.
 
 | Parties | Debts | Constraints, fair plan | Fair and best | To prove | To verify |
@@ -115,7 +117,7 @@ The million debts took 251 MB of memory.
 
 ## The examples
 
-- [`pakistan-gas-2026.csv`](examples/pakistan-gas-2026.csv): every line names its report and page. When two companies report the same debt, it uses the smaller figure. It counts the government as one party, and leaves out tariff adjustments, late payment interest, advance income tax and a contested windfall levy. Much of what cancels goes through the income tax Pakistan Petroleum records as owed, and the company disputes some of its tax assessments. Without that tax, Rs 188 billion cancels.
+- [`pakistan-gas-2026.csv`](examples/pakistan-gas-2026.csv): every line names its report and page. [What it shows, and what would change the figure](https://draconitic.com/quits/pakistan/).
 - [`governments-1990.csv`](examples/governments-1990.csv) and [`governments-2025.csv`](examples/governments-2025.csv): what governments of developing countries owed other governments, from the World Bank's [International Debt Statistics](https://datatopics.worldbank.org/debt/ids/) (CC BY 4.0). In 1990 China owed Argentina, Argentina owed Mexico and Mexico owed China. In 2025 there are 1,170 debts and no circle at all.
 
 ## License

@@ -5,7 +5,7 @@ svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
 const NOTES = {
-  gas: "Million rupees at June 30, 2026, from the companies’ published accounts. Each line names its report and page. The government is counted as one party.",
+  gas: "Million rupees at June 30, 2026, from the companies’ published accounts. Each line names its report and page. The government is counted as one party. Without Pakistan Petroleum’s income tax, part of it in dispute, 188,094 cancels.",
   friends: "",
   governments: "US dollars at the end of 1990, from the World Bank’s International Debt Statistics (CC BY 4.0).",
 };

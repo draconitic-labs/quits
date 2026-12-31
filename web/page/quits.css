@@ -54,3 +54,16 @@
   .qt-list li { grid-template-columns: minmax(0, 1fr); gap: 0; } .qt-list li b { text-align: left; }
 }
 @media (max-width: 699px) { #map text { font-size: 21px; stroke-width: 6px; } #map .net { font-size: 18px; } }
+.qt-pics { margin-top: var(--space-md); overflow-x: auto; }
+.qt-pics img { display: block; width: 100%; min-width: 60rem; height: auto; border-radius: var(--radius-input); }
+.qt-story { margin-top: 0; }
+.qt-table { max-width: 100%; margin: var(--space-sm) 0 var(--space-md); overflow-x: auto; }
+.qt-table table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.qt-table th, .qt-table td { padding: var(--space-xs) var(--space-md) var(--space-xs) 0; border-bottom: 1px solid var(--color-rule); text-align: left; font-weight: 400; }
+.qt-table thead th { color: var(--color-muted); font-size: var(--text-sm); }
+.qt-table td, .qt-table thead th + th { text-align: right; }
+.qt-table td { color: var(--color-ink); }
+.qt-pics:focus-visible, .qt-table:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.qt-story ul { margin: 0; padding: 0; list-style: none; } .qt-story li { padding: var(--space-2xs) 0; }
+.qt-top p { max-width: 80ch; }
+@media (max-width: 480px) { .qt-table th, .qt-table td { padding-right: var(--space-xs); font-size: var(--text-sm); } }
